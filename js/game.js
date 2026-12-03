@@ -1,16 +1,18 @@
 const $=s=>document.querySelector(s);
-/* Настройки: spawnMs — как часто появляется новая альтушка (мс), maxAlts — сколько максимум одновременно */
+/* Настройки: spawnMs — как часто появляется новый футболист (мс), maxAlts — сколько максимум одновременно */
 const CFG={maxAlts:3,spawnMs:30000,firstSpawn:1,altH:1.65,eyeH:1.5,minDist:2,maxDist:4.5,lifeMs:240000,animSpeed:.25};
-/* altH — рост альтушки в метрах; eyeH — высота телефона над полом (режим датчиков); minDist/maxDist — расстояние спавна в метрах; animSpeed — скорость анимации (меньше = спокойнее стоят) */
+/* altH — рост футболиста в метрах; eyeH — высота телефона над полом (режим датчиков); minDist/maxDist — расстояние спавна в метрах; animSpeed — скорость анимации (меньше = спокойнее стоят) */
 const M='assets/models/michelle.glb';
-const BALLS=[{n:'Обычный',c:'#e53935',m:1},{n:'Супер',c:'#1e88e5',m:1.5},{n:'Ультра',c:'#fdd835',m:2.2}];
+const BALLS=[{n:'Обычный',c:'#e53935',m:1},{n:'Серебряный',c:'#90a4ae',m:1.5},{n:'Золотой',c:'#fdd835',m:2.2}];
+/* Игроки: n — имя, r — редкость, base — базовый шанс поимки, xp — награда, w — вес появления (сумма 100),
+   num — номер на спине, s/g — цвета формы (карта/кольцо), tint — цвет формы на модели, model — .glb (замени на своего футболиста) */
 const ALTS=[
- {n:'Эмо-грязнуля',r:'Обычная',base:.55,xp:30,w:60,hair:'#1a1a1a',s:'#ff4fa3',top:'#444',g:'#ffffff',model:M,tint:'#a79aa6',em:'#000000'},
- {n:'Гранж-грязнуля',r:'Редкая',base:.35,xp:60,w:30,hair:'#2e9e5b',s:'#c6ff4f',top:'#7a2a2a',g:'#4fc3ff',model:M,tint:'#9fd9ac',em:'#0a2a10'},
- {n:'Кибер-готка',r:'Эпическая',base:.18,xp:120,w:10,hair:'#8a3ffc',s:'#00e5ff',top:'#15151f',g:'#ffd54f',model:M,tint:'#b7a0ff',em:'#2a1060'}];
+ {n:'Лионель Месси',r:'Обычный',base:.55,xp:30,w:60,num:10,s:'#75aadb',top:'#ffffff',g:'#ffffff',model:M,tint:'#8fc3ee',em:'#06182a'},
+ {n:'Килиан Мбаппе',r:'Редкий',base:.35,xp:60,w:30,num:7,s:'#1e3a8a',top:'#ffffff',g:'#ff4f4f',model:M,tint:'#7b8fe0',em:'#07123a'},
+ {n:'Криштиану Роналду',r:'Легендарный',base:.18,xp:120,w:10,num:7,s:'#d32f2f',top:'#15151f',g:'#ffd54f',model:M,tint:'#ff6a5e',em:'#3a0606'}];
 let S={lvl:1,xp:0,balls:[10,3,1],caught:[0,0,0],sel:0};
-try{const j=JSON.parse(localStorage.getItem('altgo'));if(j&&j.balls&&j.caught)S=j}catch(e){}
-const save=()=>{try{localStorage.setItem('altgo',JSON.stringify(S))}catch(e){}};
+try{const j=JSON.parse(localStorage.getItem('footgo'));if(j&&j.balls&&j.caught)S=j}catch(e){}
+const save=()=>{try{localStorage.setItem('footgo',JSON.stringify(S))}catch(e){}};
 const need=l=>50+(l-1)*25, chance=(t,b)=>Math.min(.95,ALTS[t].base*BALLS[b].m);
 // ---------- 3D ----------
 const mt=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
@@ -28,13 +30,15 @@ function makeAlt(t){const a=ALTS[t],g=GL[a.model],G=new THREE.Group(),m=THREE.Sk
  const mx=new THREE.AnimationMixer(m),cl0=THREE.AnimationClip.findByName(g.animations,a.anim||'SambaDance')||g.animations[0],cl=cl0&&new THREE.AnimationClip(cl0.name,cl0.duration,cl0.tracks.filter(t=>!t.name.endsWith('.position')));
  if(cl){const ac=mx.clipAction(cl);ac.play();mx.timeScale=CFG.animSpeed*(.8+Math.random()*.4);G.userData.mx=mx}
  const gl=new THREE.Mesh(new THREE.RingGeometry(.35,.43,32),new THREE.MeshBasicMaterial({color:a.g,transparent:true,opacity:.8,side:2}));gl.rotation.x=-Math.PI/2;gl.position.y=.02;G.add(gl);
+ const nk=document.createElement('canvas');nk.width=nk.height=128;const ng=nk.getContext('2d');ng.font='bold 96px system-ui';ng.textAlign='center';ng.textBaseline='middle';ng.lineWidth=8;ng.strokeStyle='#000';ng.fillStyle='#fff';ng.strokeText(a.num,64,68);ng.fillText(a.num,64,68);
+ const nm=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(nk),transparent:true,side:2}));nm.position.set(0,CFG.altH*.68,-.17);nm.rotation.y=Math.PI;G.add(nm);
  return G}
+function ballTex(c){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);
+ g.fillStyle='#161616';const P=(x,y,r)=>{g.beginPath();for(let i=0;i<5;i++){const a=i*1.2566-1.5708;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()};
+ for(let y=0;y<4;y++)for(let x=0;x<6;x++)P(x*48+(y%2?24:0)+10,y*70+30,22);
+ g.fillStyle=c;g.fillRect(0,118,256,20);const t=new THREE.CanvasTexture(k);return t}
 function makeBall(c){const G=new THREE.Group(),r=.2;
- const top=new THREE.Mesh(new SP(r,24,16,0,6.283,0,Math.PI/2),mt(c,{roughness:.35}));G.add(top);
- G.add(new THREE.Mesh(new SP(r,24,16,0,6.283,Math.PI/2,Math.PI/2),mt('#f5f5f5',{roughness:.35})));
- G.add(new THREE.Mesh(new CY(r+.002,r+.002,.035,24,1,true),mt('#222')));
- const bt=new THREE.Mesh(new CY(.05,.05,.04,16),mt('#fff'));bt.rotation.x=Math.PI/2;bt.position.z=r;G.add(bt);
- const rg=new THREE.Mesh(new TR(.05,.012,8,16),mt('#222'));rg.position.z=r+.01;G.add(rg);G.userData.top=top;return G}
+ const top=new THREE.Mesh(new SP(r,32,20),new THREE.MeshStandardMaterial({map:ballTex(c),roughness:.45}));G.add(top);G.userData.top=top;G.userData.c=c;return G}
 function lights(sc){sc.add(new THREE.AmbientLight(0xffffff,.85));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(2,4,5);sc.add(d)}
 const r2=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
 function snap(o,dist,w,h,cy){r2.setSize(w,h);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(35,w/h,.1,50);lights(sc);sc.add(o);c.position.set(0,cy||0,dist);o.rotation.y=-.35;if(o.userData.mx)o.userData.mx.update(.5);r2.render(sc,c);return r2.domElement.toDataURL()}
@@ -45,7 +49,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 const ball=makeBall(BALLS[S.sel].c);scene.add(cam);cam.position.set(0,CFG.eyeH,0);cam.add(ball);rd.xr.enabled=true;rd.xr.setReferenceSpaceType('local-floor');let shk=0;
 function at(o,sx,sy,d){cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();const v=new THREE.Vector3(sx/innerWidth*2-1,-sy/innerHeight*2+1,.5).applyMatrix4(cam.projectionMatrixInverse).normalize();o.position.copy(v.multiplyScalar(d/-v.z))}
 function placeBall(x,y,s){at(ball,x,y,5);ball.scale.setScalar(s)}
-function setBall(){ball.userData.top.material.color.set(BALLS[S.sel].c)}
+function setBall(){if(ball.userData.c!==BALLS[S.sel].c){ball.userData.top.material.map=ballTex(BALLS[S.sel].c);ball.userData.c=BALLS[S.sel].c}}
 // ---------- state ----------
 let sp=0,pitch=0,heading=0,sensorH=0,off=0,gotAbs=false,hasSensor=false,px=0,py=0,lat0=null,lon0=null,geo=false;
 let alts=[],busy=false,lastSpawn=0,toastT;
@@ -56,7 +60,7 @@ function hud(){$('#lv').textContent='⭐ Ур. '+S.lvl;$('#nx').textContent='�
  $('#sel').innerHTML=BALLS.map((b,i)=>`<button class="${i==S.sel?'on':''}" data-b="${i}"><img src="${ballImg[i]}" width="34" height="34"><span>${b.n}<small>×${S.balls[i]} · шанс ×${b.m}</small></span></button>`).join('');
  setBall();save()}
 function addXp(n){S.xp+=n;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;
- if(S.lvl%5==0){[10,4,2].forEach((v,i)=>S.balls[i]+=v);toast(`🎉 Уровень ${S.lvl}!<br>Награда: 10 обычных, 4 супер, 2 ультра`,3000)}else toast('🎉 Уровень '+S.lvl+'!')}hud()}
+ if(S.lvl%5==0){[10,4,2].forEach((v,i)=>S.balls[i]+=v);toast(`🎉 Уровень ${S.lvl}!<br>Награда: 10 обычных, 4 серебряных, 2 золотых`,3000)}else toast('🎉 Уровень '+S.lvl+'!')}hud()}
 function restBall(){shk=0;ball.rotation.set(0,0,0);placeBall(W()/2,H()-143,1)}
 
 // ---------- spawn ----------
@@ -100,7 +104,7 @@ addEventListener('pointermove',e=>{if(!ptr||ptr.throw||hasSensor)return;off-=(e.
 addEventListener('pointerup',e=>{if(!ptr)return;const p=ptr;ptr=null;if(!p.throw)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;if(dy<-50&&!busy)doThrow(dx,dy,performance.now()-p.t)});
 function doThrow(dx,dy,dt){
- const b=S.sel;if(S.balls[b]<=0){toast('Нет покеболлов этого типа!');return}
+ const b=S.sel;if(S.balls[b]<=0){toast('Нет мячов этого типа!');return}
  busy=true;S.balls[b]--;hud();
  const sp=Math.min(1.6,Math.max(.6,-dy/dt*1.2));
  const sx=W()/2,sy=H()-143,ex=Math.max(20,Math.min(W()-20,sx+dx*1.4)),ey=Math.max(H()*.12,sy+dy*2.2*sp);
@@ -116,15 +120,15 @@ function catchSeq(a,b,x,y){
  placeBall(a.sx,a.sy,1.1);ball.rotation.set(0,0,0);shk=1;
  setTimeout(()=>{shk=0;ball.rotation.set(0,0,0);
   if(Math.random()<chance(a.t,b)){S.caught[a.t]++;rem(a);toast(`✨ Поймана: ${ALTS[a.t].n}!<br>+${ALTS[a.t].xp} XP`,2200);addXp(ALTS[a.t].xp)}
-  else if(Math.random()<.3){rem(a);toast('💨 Альтушка сбежала!')}
-  else{a.busy=false;toast('Вырвалась! Попробуй ещё')}
+  else if(Math.random()<.3){rem(a);toast('💨 Футболист убежал!')}
+  else{a.busy=false;toast('Вырвался! Попробуй ещё')}
   setTimeout(()=>{restBall();busy=false},800)},1900)}
 
 // ---------- panels ----------
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.b!=null){S.sel=+t.dataset.b;hud()}
  if(t.dataset.x!=null)t.closest('.modal').classList.remove('on')});
-$('#bInv').onclick=()=>{$('#invB').innerHTML=BALLS.map((b,i)=>`<div class="row"><img src="${ballImg[i]}" width="40" height="40"><div><b>${b.n} покеболл</b><br><small>×${S.balls[i]} шт. · множитель шанса ×${b.m}</small></div></div>`).join('');
+$('#bInv').onclick=()=>{$('#invB').innerHTML=BALLS.map((b,i)=>`<div class="row"><img src="${ballImg[i]}" width="40" height="40"><div><b>${b.n} мяч</b><br><small>×${S.balls[i]} шт. · множитель шанса ×${b.m}</small></div></div>`).join('');
  $('#invA').innerHTML=ALTS.map((a,i)=>`<div class="card ${S.caught[i]?'':'no'}"><img src="${altImg[i]}"><br><b>${a.n}</b><br>${a.r} · ×${S.caught[i]}<br>шанс ${Math.round(a.base*100)}%</div>`).join('');
  $('#mInv').classList.add('on')};
 $('#bMap').onclick=()=>$('#mMap').classList.add('on');
@@ -136,7 +140,7 @@ function drawMap(hd){const c=$('#map'),g=c.getContext('2d'),R=CFG.maxDist+2,k=17
  g.fillStyle='#fff';g.font='bold 11px system-ui';g.fillText('С',165,14);
  for(const a of alts){const X=170+(a.x-px)*k,Y=170-(a.y-py)*k;g.beginPath();g.arc(X,Y,9,0,6.283);g.fillStyle=ALTS[a.t].s;g.fill();g.strokeStyle=ALTS[a.t].g;g.lineWidth=2.5;g.stroke();g.fillStyle='#000';g.font='bold 10px system-ui';g.fillText(a.t+1,X-3,Y+4)}
  g.fillStyle='#fff';g.beginPath();g.arc(170,170,7,0,6.283);g.fill();g.fillStyle='#ff4fa3';g.beginPath();g.arc(170,170,4,0,6.283);g.fill();
- $('#mapInfo').innerHTML=`📍 ${rd.xr.isPresenting?'AR-трекинг комнаты (ARCore)':'режим датчиков: перемещение не отслеживается'} · рядом альтушек: ${alts.length}<br><small>Цифра = тип (1 эмо, 2 гранж, 3 кибер). Кольца каждые 2 м, верх карты — куда смотришь.</small>`}
+ $('#mapInfo').innerHTML=`📍 ${rd.xr.isPresenting?'AR-трекинг комнаты (ARCore)':'режим датчиков: перемещение не отслеживается'} · рядом футболистов: ${alts.length}<br><small>Цифра = тип (1 Месси, 2 Мбаппе, 3 Роналду). Кольца каждые 2 м, верх карты — куда смотришь.</small>`}
 
 // ---------- start ----------
 function orient(e){if(e.alpha==null)return;dev={a:e.alpha,b:e.beta,g:e.gamma};hasSensor=true}
