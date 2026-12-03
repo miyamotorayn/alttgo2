@@ -11,7 +11,7 @@ const ALTS=[
  {n:'Килиан Мбаппе',r:'Редкий',base:.35,xp:60,w:30,num:7,s:'#1e3a8a',g:'#ff4f4f',skin:'#8a5a3c',hair:'#0d0d0d',style:'crop',beard:0,shirt:'#1e3a8a',stripe:null,shorts:'#ffffff',socks:'#d32f2f',boots:'#ffd54f'},
  {n:'Криштиану Роналду',r:'Легендарный',base:.18,xp:120,w:10,num:7,s:'#d32f2f',g:'#ffd54f',skin:'#e0b08a',hair:'#1a1208',style:'quiff',beard:0,shirt:'#c62828',stripe:null,shorts:'#1b5e20',socks:'#c62828',boots:'#111'}];
 const DODGE=[.35,.5,.65]; /* шанс увернуться в сложном режиме по типам игроков */
-let S={lvl:1,xp:0,balls:[10,3,1],caught:[0,0,0],sel:0,hard:0};
+let S={lvl:1,xp:0,balls:[999,999,999],caught:[0,0,0],sel:0,hard:0};
 try{const j=JSON.parse(localStorage.getItem('footgo'));if(j&&j.balls&&j.caught)S=j}catch(e){}
 S.hard=S.hard?1:0;
 const save=()=>{try{localStorage.setItem('footgo',JSON.stringify(S))}catch(e){}};
