@@ -38,3 +38,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:syste
 #map{width:100%;max-width:340px;aspect-ratio:1;display:block;margin:0 auto 12px;border-radius:50%;border:2px solid #00a651}
 #go:disabled{opacity:.6}
 #goxr{margin-top:12px;padding:13px 24px;border-radius:30px;border:2px solid #ffd54f;background:#0008;color:#fff;font:700 14px system-ui}#goxr[hidden]{display:none}
+
+#dif{display:flex;gap:10px;margin-top:18px}
+#dif button{padding:10px 14px;border-radius:16px;border:2px solid #fff3;background:#0008;color:#fff;font:700 14px system-ui}
+#dif button small{display:block;font-weight:500;font-size:10px;opacity:.8;margin-top:2px}
+#dif button.on{border-color:#2ee66b;background:#0f4a2acc}
+.fx{position:fixed;z-index:8;font-size:36px;pointer-events:none;transform:translate(-50%,-50%);animation:fx .9s ease-out forwards}
+@keyframes fx{0%{opacity:0;scale:.5}20%{opacity:1;scale:1.3}100%{opacity:0;translate:0 -50px}}

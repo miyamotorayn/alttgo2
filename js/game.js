@@ -10,8 +10,10 @@ const ALTS=[
  {n:'Лионель Месси',r:'Обычный',base:.55,xp:30,w:60,num:10,s:'#75aadb',g:'#ffffff',skin:'#f0c8a0',hair:'#6b4a2b',style:'short',beard:1,shirt:'#75aadb',stripe:'#ffffff',shorts:'#15151f',socks:'#ffffff',boots:'#111'},
  {n:'Килиан Мбаппе',r:'Редкий',base:.35,xp:60,w:30,num:7,s:'#1e3a8a',g:'#ff4f4f',skin:'#8a5a3c',hair:'#0d0d0d',style:'crop',beard:0,shirt:'#1e3a8a',stripe:null,shorts:'#ffffff',socks:'#d32f2f',boots:'#ffd54f'},
  {n:'Криштиану Роналду',r:'Легендарный',base:.18,xp:120,w:10,num:7,s:'#d32f2f',g:'#ffd54f',skin:'#e0b08a',hair:'#1a1208',style:'quiff',beard:0,shirt:'#c62828',stripe:null,shorts:'#1b5e20',socks:'#c62828',boots:'#111'}];
-let S={lvl:1,xp:0,balls:[10,3,1],caught:[0,0,0],sel:0};
+const DODGE=[.35,.5,.65]; /* шанс увернуться в сложном режиме по типам игроков */
+let S={lvl:1,xp:0,balls:[10,3,1],caught:[0,0,0],sel:0,hard:0};
 try{const j=JSON.parse(localStorage.getItem('footgo'));if(j&&j.balls&&j.caught)S=j}catch(e){}
+S.hard=S.hard?1:0;
 const save=()=>{try{localStorage.setItem('footgo',JSON.stringify(S))}catch(e){}};
 const need=l=>50+(l-1)*25, chance=(t,b)=>Math.min(.95,ALTS[t].base*BALLS[b].m);
 // ---------- 3D ----------
@@ -43,9 +45,10 @@ function makeAlt(t){const a=ALTS[t],G=new THREE.Group(),B=new THREE.Group();G.ad
  const bl=new THREE.Mesh(new SP(.11,20,14),new THREE.MeshStandardMaterial({map:ballTex('#ffffff'),roughness:.5}));bl.position.set(.28,.11,.22);G.add(bl);
  const k=CFG.altH/1.75;G.scale.setScalar(k);
  const gl=new THREE.Mesh(new THREE.RingGeometry(.35,.43,32),new THREE.MeshBasicMaterial({color:a.g,transparent:true,opacity:.8,side:2}));gl.rotation.x=-Math.PI/2;gl.position.y=.02;G.add(gl);
- let tt=Math.random()*6;G.userData.mx={update(dt){tt+=dt;const w=Math.sin(tt*5)*.18;B.position.y=Math.abs(Math.sin(tt*3.5))*.05;
-  arms[0].rotation.z=-(2.7+w);arms[1].rotation.z=2.7-w;bl.rotation.x=tt*2}};
- G.userData.mx.update(0);return G}
+ let tt=Math.random()*6;const mx=G.userData.mx={fl:0,update(dt){tt+=dt;const w=Math.sin(tt*5)*.18;B.position.y=Math.abs(Math.sin(tt*3.5))*.05;
+  if(mx.fl){arms[0].rotation.z=-(1.3+Math.sin(tt*20)*.5);arms[1].rotation.z=1.3+Math.sin(tt*20+1.6)*.5}
+  else{arms[0].rotation.z=-(2.7+w);arms[1].rotation.z=2.7-w}bl.rotation.x=tt*2}};
+ mx.update(0);return G}
 function ballTex(c){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);
  g.fillStyle='#161616';const P=(x,y,r)=>{g.beginPath();for(let i=0;i<5;i++){const a=i*1.2566-1.5708;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()};
  for(let y=0;y<4;y++)for(let x=0;x<6;x++)P(x*48+(y%2?24:0)+10,y*70+30,22);
@@ -68,9 +71,12 @@ let sp=0,pitch=0,heading=0,sensorH=0,off=0,gotAbs=false,hasSensor=false,px=0,py=
 let alts=[],busy=false,lastSpawn=0,toastT;
 const W=()=>innerWidth,H=()=>innerHeight;
 function toast(t,ms=1600){const e=$('#toast');e.innerHTML=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,ms)}
+function fx(t,x,y){const e=document.createElement('div');e.className='fx';e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),900)}
+const relDg=()=>{const n=performance.now();alts.forEach(a=>{if(a.dg&&!a.dg.ret)a.dg.ret=Math.max(n,a.dg.t0+a.dg.dur)+500})};
 function hud(){$('#lv').textContent='⭐ Ур. '+S.lvl;$('#nx').textContent='🎁 награда на ур. '+((Math.floor(S.lvl/5)+1)*5);
  $('#xp').style.width=(S.xp/need(S.lvl)*100)+'%';
  $('#sel').innerHTML=BALLS.map((b,i)=>`<button class="${i==S.sel?'on':''}" data-b="${i}"><img src="${ballImg[i]}" width="34" height="34"><span>${b.n}<small>×${S.balls[i]} · шанс ×${b.m}</small></span></button>`).join('');
+ document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d==S.hard));$('#bDif').textContent=S.hard?'🔥':'😎';
  setBall();save()}
 function addXp(n){S.xp+=n;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;
  if(S.lvl%5==0){[10,4,2].forEach((v,i)=>S.balls[i]+=v);toast(`🎉 Уровень ${S.lvl}!<br>Награда: 10 обычных, 4 серебряных, 2 золотых`,3000)}else toast('🎉 Уровень '+S.lvl+'!')}hud()}
@@ -98,6 +104,11 @@ function frame(now){
   if(now-a.born>CFG.lifeMs){rem(a);continue}
   if(a.el.userData.mx)a.el.userData.mx.update(dt);
   if(a.busy)continue;
+  let ox=0,oy=0,lean=0,fl=0;
+  if(a.dg){const g=a.dg,p=Math.max(0,Math.min(1,(now-g.t0)/g.dur)),e=1-Math.pow(1-p,3);let rf=1;
+   if(g.ret){const q=Math.max(0,Math.min(1,(now-g.ret)/600));rf=1-q*q*(3-2*q);if(q>=1)a.dg=null}
+   ox=g.dir*g.amp*e*rf;oy=Math.sin(p*Math.PI)*(g.fail?.2:.45);lean=-g.dir*(g.fail?.18:.3)*e*rf;fl=(p>0&&rf>.4)?1:0}
+  {const vx=a.x-cam.position.x,vz=-a.y-cam.position.z,L=Math.hypot(vx,vz)||1;a.el.position.set(a.x+(-vz/L)*ox,oy,-a.y+(vx/L)*ox);a.el.rotation.z=lean;if(a.el.userData.mx)a.el.userData.mx.fl=fl}
   a.el.visible=true;a.el.rotation.y=a.face+Math.sin(now/900+a.ph)*.2;
   const gx=a.el.position.x,gz=a.el.position.z;
   const front=_w.set(gx,CFG.altH/2,gz).applyMatrix4(cam.matrixWorldInverse).z<-.3;
@@ -107,7 +118,7 @@ function frame(now){
   a.vis=front&&a.sx>-a.w&&a.sx<Wd+a.w&&a.sy>-a.h&&a.sy<Ht+a.h;
   if(a.vis){const d=Math.hypot(a.sx-Wd/2,a.sy-Ht/2);if(d<bd){bd=d;best=a}}}
  if(shk)ball.rotation.z=Math.sin(now/80)*.5;rd.render(scene,cam);
- const c=$('#chip');if(best&&!busy){c.style.display='block';c.innerHTML=`${ALTS[best.t].n} · ${ALTS[best.t].r} · шанс <b>${Math.round(chance(best.t,S.sel)*100)}%</b>`}else c.style.display='none';
+ const c=$('#chip');if(best&&!busy){c.style.display='block';c.innerHTML=`${ALTS[best.t].n} · ${ALTS[best.t].r} · шанс <b>${Math.round(chance(best.t,S.sel)*100)}%</b>${S.hard?' · уворот '+Math.round(DODGE[best.t]*100)+'%':''}`}else c.style.display='none';
  if($('#mMap').classList.contains('on'))drawMap(hd)}
 
 // ---------- throw ----------
@@ -122,17 +133,22 @@ function doThrow(dx,dy,dt){
  const sp=Math.min(1.6,Math.max(.6,-dy/dt*1.2));
  const sx=W()/2,sy=H()-143,ex=Math.max(20,Math.min(W()-20,sx+dx*1.4)),ey=Math.max(H()*.12,sy+dy*2.2*sp);
  const t0=performance.now(),D=650;
+ const near=(a,k)=>a.vis&&!a.busy&&Math.abs(ex-a.sx)<a.w*.6+12+(k||0)*a.h*.35&&Math.abs(ey-a.sy)<a.h*.55+12+(k||0)*a.h*.35;
+ let tg=null;
+ if(S.hard){tg=alts.find(a=>near(a));
+  if(tg&&!tg.dg){const ok=Math.random()<DODGE[tg.t];let dir=ex>=tg.sx?-1:1;const pxs=.55/CFG.altH*tg.h;if(tg.sx+dir*pxs<60||tg.sx+dir*pxs>W()-60)dir=-dir;
+   tg.dg={t0:t0+260,dur:380,dir,amp:ok?.55:.12,fail:!ok,ret:0};fx('❗',tg.sx,tg.sy-tg.h*.6)}}
  (function fly(n){const t=Math.min(1,(n-t0)/D);const x=sx+(ex-sx)*t,y=sy+(ey-sy)*t-90*4*t*(1-t),s=1-.45*t;
   placeBall(x,y,s);ball.rotation.x-=.25;
   if(t<1)return requestAnimationFrame(fly);
-  const hit=alts.find(a=>a.vis&&!a.busy&&Math.abs(ex-a.sx)<a.w*.6+12&&Math.abs(ey-a.sy)<a.h*.55+12);
-  if(!hit){toast('Мимо! 😅');setTimeout(()=>{restBall();busy=false},700);return}
+  const hit=alts.find(a=>near(a,a.dg&&a.dg.fail?1:0)&&!(a.dg&&!a.dg.fail));
+  if(!hit){if(tg&&tg.dg&&!tg.dg.fail){toast('Увернулся! 💨');fx('💨',tg.sx,tg.sy)}else toast('Мимо! 😅');relDg();setTimeout(()=>{restBall();busy=false},700);return}
   catchSeq(hit,b,ex,ey)})(t0)}
 function catchSeq(a,b,x,y){
  a.busy=true;a.el.visible=false;
  placeBall(a.sx,a.sy,1.1);ball.rotation.set(0,0,0);shk=1;
- setTimeout(()=>{shk=0;ball.rotation.set(0,0,0);
-  if(Math.random()<chance(a.t,b)){S.caught[a.t]++;rem(a);toast(`✨ Поймана: ${ALTS[a.t].n}!<br>+${ALTS[a.t].xp} XP`,2200);addXp(ALTS[a.t].xp)}
+ setTimeout(()=>{shk=0;ball.rotation.set(0,0,0);relDg();
+  if(Math.random()<chance(a.t,b)){S.caught[a.t]++;rem(a);const xp=Math.round(ALTS[a.t].xp*(S.hard?1.5:1));toast(`✨ Пойман: ${ALTS[a.t].n}!<br>+${xp} XP${S.hard?' (сложный ×1.5)':''}`,2200);addXp(xp)}
   else if(Math.random()<.3){rem(a);toast('💨 Футболист убежал!')}
   else{a.busy=false;toast('Вырвался! Попробуй ещё')}
   setTimeout(()=>{restBall();busy=false},800)},1900)}
@@ -140,10 +156,12 @@ function catchSeq(a,b,x,y){
 // ---------- panels ----------
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.b!=null){S.sel=+t.dataset.b;hud()}
+ if(t.dataset.d!=null){S.hard=+t.dataset.d;hud()}
  if(t.dataset.x!=null)t.closest('.modal').classList.remove('on')});
 $('#bInv').onclick=()=>{$('#invB').innerHTML=BALLS.map((b,i)=>`<div class="row"><img src="${ballImg[i]}" width="40" height="40"><div><b>${b.n} мяч</b><br><small>×${S.balls[i]} шт. · множитель шанса ×${b.m}</small></div></div>`).join('');
  $('#invA').innerHTML=ALTS.map((a,i)=>`<div class="card ${S.caught[i]?'':'no'}"><img src="${altImg[i]}"><br><b>${a.n}</b><br>${a.r} · ×${S.caught[i]}<br>шанс ${Math.round(a.base*100)}%</div>`).join('');
  $('#mInv').classList.add('on')};
+$('#bDif').onclick=()=>{S.hard^=1;hud();toast(S.hard?'🔥 Сложный режим: футболисты уворачиваются!<br>XP ×1.5':'😎 Лёгкий режим: стоят на месте')};
 $('#bMap').onclick=()=>$('#mMap').classList.add('on');
 function drawMap(hd){const c=$('#map'),g=c.getContext('2d'),R=CFG.maxDist+2,k=170/R;g.clearRect(0,0,340,340);
  g.fillStyle='#14102a';g.fillRect(0,0,340,340);g.strokeStyle='#8a3ffc55';g.lineWidth=1;
