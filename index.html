@@ -8,7 +8,7 @@ addEventListener('error',function(e){showErr('Ошибка: '+e.message+(e.filen
 addEventListener('unhandledrejection',function(e){showErr('Ошибка: '+(e.reason&&e.reason.message||e.reason))});
 </script>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css">
-<script src="libs/three.min.js"></script><script src="libs/GLTFLoader.js"></script><script src="libs/SkeletonUtils.js"></script>
+<script src="libs/three.min.js"></script>
 </head><body>
 <video id="cam" autoplay playsinline muted></video>
 <div id="world"></div>
@@ -21,4 +21,4 @@ addEventListener('unhandledrejection',function(e){showErr('Ошибка: '+(e.re
 <div class="modal" id="mInv"><button class="x" data-x>✕</button><h2>🎒 Инвентарь</h2><div id="invB"></div><h2 style="margin-top:16px">Пойманные футболисты</h2><div class="grid" id="invA"></div></div>
 <div class="modal" id="mMap"><button class="x" data-x>✕</button><h2>🗺️ Карта</h2><canvas id="map" width="340" height="340"></canvas><div class="row" id="mapInfo"></div></div>
 <div id="start"><h1>FootGO</h1><p>Лови звёзд футбола в дополненной реальности! Разреши доступ к камере, геолокации и датчикам движения. Ищи игроков вокруг — поворачивайся и бросай мячи свайпом вверх.</p><button id="go">▶ Начать</button><button id="goxr" hidden>📡 AR-режим (точное слежение, Android)</button><pre id="log" style="margin:14px 0 0;font:11px/1.4 ui-monospace,monospace;opacity:.55;text-align:left;max-width:300px;white-space:pre-wrap"></pre></div>
-<script src="js/game.js"></script><script>if(!window.THREE)showErr("Не загрузилась библиотека three.js — проверь, что папка libs/ есть в репозитории.");else if(!THREE.GLTFLoader||!THREE.SkeletonUtils)showErr("Не загрузились libs/GLTFLoader.js или libs/SkeletonUtils.js.")</script></body></html>
+<script src="js/game.js"></script><script>if(!window.THREE)showErr("Не загрузилась библиотека three.js — проверь, что папка libs/ есть в репозитории.");</script></body></html>

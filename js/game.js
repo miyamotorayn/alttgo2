@@ -1,15 +1,15 @@
 const $=s=>document.querySelector(s);
 /* Настройки: spawnMs — как часто появляется новый футболист (мс), maxAlts — сколько максимум одновременно */
-const CFG={maxAlts:3,spawnMs:30000,firstSpawn:1,altH:1.65,eyeH:1.5,minDist:2,maxDist:4.5,lifeMs:240000,animSpeed:.25};
+const CFG={maxAlts:3,spawnMs:30000,firstSpawn:1,altH:1.75,eyeH:1.5,minDist:2,maxDist:4.5,lifeMs:240000,animSpeed:.25};
 /* altH — рост футболиста в метрах; eyeH — высота телефона над полом (режим датчиков); minDist/maxDist — расстояние спавна в метрах; animSpeed — скорость анимации (меньше = спокойнее стоят) */
-const M='assets/models/michelle.glb';
+
 const BALLS=[{n:'Обычный',c:'#e53935',m:1},{n:'Серебряный',c:'#90a4ae',m:1.5},{n:'Золотой',c:'#fdd835',m:2.2}];
 /* Игроки: n — имя, r — редкость, base — базовый шанс поимки, xp — награда, w — вес появления (сумма 100),
    num — номер на спине, s/g — цвета формы (карта/кольцо), tint — цвет формы на модели, model — .glb (замени на своего футболиста) */
 const ALTS=[
- {n:'Лионель Месси',r:'Обычный',base:.55,xp:30,w:60,num:10,s:'#75aadb',top:'#ffffff',g:'#ffffff',model:M,tint:'#8fc3ee',em:'#06182a'},
- {n:'Килиан Мбаппе',r:'Редкий',base:.35,xp:60,w:30,num:7,s:'#1e3a8a',top:'#ffffff',g:'#ff4f4f',model:M,tint:'#7b8fe0',em:'#07123a'},
- {n:'Криштиану Роналду',r:'Легендарный',base:.18,xp:120,w:10,num:7,s:'#d32f2f',top:'#15151f',g:'#ffd54f',model:M,tint:'#ff6a5e',em:'#3a0606'}];
+ {n:'Лионель Месси',r:'Обычный',base:.55,xp:30,w:60,num:10,s:'#75aadb',g:'#ffffff',skin:'#f0c8a0',hair:'#6b4a2b',style:'short',beard:1,shirt:'#75aadb',stripe:'#ffffff',shorts:'#15151f',socks:'#ffffff',boots:'#111'},
+ {n:'Килиан Мбаппе',r:'Редкий',base:.35,xp:60,w:30,num:7,s:'#1e3a8a',g:'#ff4f4f',skin:'#8a5a3c',hair:'#0d0d0d',style:'crop',beard:0,shirt:'#1e3a8a',stripe:null,shorts:'#ffffff',socks:'#d32f2f',boots:'#ffd54f'},
+ {n:'Криштиану Роналду',r:'Легендарный',base:.18,xp:120,w:10,num:7,s:'#d32f2f',g:'#ffd54f',skin:'#e0b08a',hair:'#1a1208',style:'quiff',beard:0,shirt:'#c62828',stripe:null,shorts:'#1b5e20',socks:'#c62828',boots:'#111'}];
 let S={lvl:1,xp:0,balls:[10,3,1],caught:[0,0,0],sel:0};
 try{const j=JSON.parse(localStorage.getItem('footgo'));if(j&&j.balls&&j.caught)S=j}catch(e){}
 const save=()=>{try{localStorage.setItem('footgo',JSON.stringify(S))}catch(e){}};
@@ -18,21 +18,34 @@ const need=l=>50+(l-1)*25, chance=(t,b)=>Math.min(.95,ALTS[t].base*BALLS[b].m);
 const mt=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
 const mk=(g,c,x,y,z,o)=>{const m=new THREE.Mesh(g,mt(c,o));m.position.set(x,y,z);return m};
 const SK='#ffe0cf',SP=THREE.SphereGeometry,CY=THREE.CylinderGeometry,BX=THREE.BoxGeometry,TR=THREE.TorusGeometry;
-const loader=new THREE.GLTFLoader(),GL={},clock=new THREE.Clock();
-const loadAll=()=>Promise.all([...new Set(ALTS.map(a=>a.model))].map(u=>new Promise((ok,no)=>loader.load(u,g=>{GL[u]=g;lg('модель загружена');ok()},x=>{const b=$('#go');if(b.disabled&&x.total)b.textContent='⏳ Загрузка '+Math.round(x.loaded/x.total*100)+'%'},no))));
-function makeAlt(t){const a=ALTS[t],g=GL[a.model],G=new THREE.Group(),m=THREE.SkeletonUtils.clone(g.scene);
- m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.color.set(a.tint);o.material.emissive=new THREE.Color(a.em)}});
- // размер и позиция считаются по костям скелета (рамка по геометрии у скинированных моделей Mixamo ошибается в десятки раз)
- m.updateMatrixWorld(true);let lo=1e9,hi=-1e9,hx=0,hz=0,hips=null;
- m.traverse(o=>{if(o.isBone){o.getWorldPosition(_w);lo=Math.min(lo,_w.y);hi=Math.max(hi,_w.y);if(!hips&&/hips/i.test(o.name))hips=_w.clone()}});
- if(!(hi>lo)){const bb=new THREE.Box3().setFromObject(m);lo=bb.min.y;hi=bb.max.y;hips=bb.getCenter(new THREE.Vector3())}
- const k=CFG.altH/((hi-lo)*1.03);m.scale.multiplyScalar(k);m.position.set(-hips.x*k,-lo*k,-hips.z*k);G.add(m);
- const mx=new THREE.AnimationMixer(m),cl0=THREE.AnimationClip.findByName(g.animations,a.anim||'SambaDance')||g.animations[0],cl=cl0&&new THREE.AnimationClip(cl0.name,cl0.duration,cl0.tracks.filter(t=>!t.name.endsWith('.position')));
- if(cl){const ac=mx.clipAction(cl);ac.play();mx.timeScale=CFG.animSpeed*(.8+Math.random()*.4);G.userData.mx=mx}
- const gl=new THREE.Mesh(new THREE.RingGeometry(.35,.43,32),new THREE.MeshBasicMaterial({color:a.g,transparent:true,opacity:.8,side:2}));gl.rotation.x=-Math.PI/2;gl.position.y=.02;G.add(gl);
+const clock=new THREE.Clock();
+const loadAll=()=>Promise.resolve();
+function shirtTex(a){const k=document.createElement('canvas');k.width=256;k.height=64;const g=k.getContext('2d');g.fillStyle=a.shirt;g.fillRect(0,0,256,64);
+ if(a.stripe){g.fillStyle=a.stripe;for(let i=0;i<256;i+=32)g.fillRect(i,0,16,64)}const t=new THREE.CanvasTexture(k);return t}
+function makeAlt(t){const a=ALTS[t],G=new THREE.Group(),B=new THREE.Group();G.add(B);
+ const add=(p,g,c,x,y,z,o)=>{const m=mk(g,c,x,y,z,o);p.add(m);return m};
+ for(const sx of [-1,1]){ // ноги: бутса, гетра, шорты
+  add(G,new BX(.1,.07,.26),a.boots,sx*.09,.035,.04);
+  add(G,new CY(.045,.04,.4,12),a.socks,sx*.09,.28,0);
+  add(G,new CY(.075,.065,.3,12),a.shorts,sx*.09,.62,0)}
+ add(B,new CY(.17,.15,.2,16),a.shorts,0,.86,0).scale.z=.7; // пояс шорт
+ const tor=add(B,new CY(.19,.16,.5,20),'#ffffff',0,1.15,0);tor.scale.z=.62;tor.material.map=shirtTex(a);
+ add(B,new CY(.045,.05,.08,10),a.skin,0,1.42,0);
+ add(B,new SP(.11,20,16),a.skin,0,1.53,0).scale.set(.92,1.08,1);
+ for(const sx of [-1,1])add(B,new SP(.014,8,6),'#1b1b1b',sx*.04,1.55,.1);
+ add(B,new SP(.12,20,12,0,6.283,0,1.45),a.hair,0,1.56,-.01).scale.set(.95,.95,1.0);
+ if(a.style=='quiff'){const q=add(B,new BX(.17,.07,.2),a.hair,0,1.66,.01);q.rotation.x=-.25}
+ if(a.beard){const bd=add(B,new SP(.085,14,10,0,6.283,1.3,1.8),a.hair,0,1.5,.045);bd.scale.set(1.15,1,1)}
+ const arms=[];for(const sx of [-1,1]){const P=new THREE.Group();P.position.set(sx*.23,1.37,0);B.add(P);
+  add(P,new CY(.05,.045,.2,10),a.shirt,0,-.09,0);add(P,new CY(.04,.035,.3,10),a.skin,0,-.33,0);add(P,new SP(.045,10,8),a.skin,0,-.5,0);arms.push(P)}
  const nk=document.createElement('canvas');nk.width=nk.height=128;const ng=nk.getContext('2d');ng.font='bold 96px system-ui';ng.textAlign='center';ng.textBaseline='middle';ng.lineWidth=8;ng.strokeStyle='#000';ng.fillStyle='#fff';ng.strokeText(a.num,64,68);ng.fillText(a.num,64,68);
- const nm=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(nk),transparent:true,side:2}));nm.position.set(0,CFG.altH*.68,-.17);nm.rotation.y=Math.PI;G.add(nm);
- return G}
+ const nm=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(nk),transparent:true,side:2}));nm.position.set(0,1.18,-.108);nm.rotation.y=Math.PI;B.add(nm);
+ const bl=new THREE.Mesh(new SP(.11,20,14),new THREE.MeshStandardMaterial({map:ballTex('#ffffff'),roughness:.5}));bl.position.set(.28,.11,.22);G.add(bl);
+ const k=CFG.altH/1.75;G.scale.setScalar(k);
+ const gl=new THREE.Mesh(new THREE.RingGeometry(.35,.43,32),new THREE.MeshBasicMaterial({color:a.g,transparent:true,opacity:.8,side:2}));gl.rotation.x=-Math.PI/2;gl.position.y=.02;G.add(gl);
+ let tt=Math.random()*6;G.userData.mx={update(dt){tt+=dt;const w=Math.sin(tt*5)*.18;B.position.y=Math.abs(Math.sin(tt*3.5))*.05;
+  arms[0].rotation.z=-(2.7+w);arms[1].rotation.z=2.7-w;bl.rotation.x=tt*2}};
+ G.userData.mx.update(0);return G}
 function ballTex(c){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);
  g.fillStyle='#161616';const P=(x,y,r)=>{g.beginPath();for(let i=0;i<5;i++){const a=i*1.2566-1.5708;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()};
  for(let y=0;y<4;y++)for(let x=0;x<6;x++)P(x*48+(y%2?24:0)+10,y*70+30,22);
@@ -146,7 +159,6 @@ function drawMap(hd){const c=$('#map'),g=c.getContext('2d'),R=CFG.maxDist+2,k=17
 function orient(e){if(e.alpha==null)return;dev={a:e.alpha,b:e.beta,g:e.gamma};hasSensor=true}
 lg('game.js выполняется, грузим модель…');
 const readyP=loadAll().then(()=>{altImg=[0,1,2].map(i=>snap(makeAlt(i),3.1,160,250,.85));lg('превью готовы')});
-setTimeout(()=>{if(!GL[M])showErr('Модель грузится слишком долго. Проверь интернет и что файл assets/models/michelle.glb есть в репозитории.')},30000);
 readyP.catch(e=>showErr('Не загрузились 3D-модели: '+(e&&e.message||e)+'\nПроверь, что папки assets/ и libs/ загружены в репозиторий, и обнови страницу (Ctrl+F5).'));
 $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;lg('кнопка нажата');
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
@@ -164,7 +176,6 @@ function begin(){$('#start').remove();hud();restBall();addEventListener('resize'
  for(let i=0;i<CFG.firstSpawn;i++)spawn();lastSpawn=performance.now();rd.setAnimationLoop(frame);
  setInterval(()=>{if(S.balls[0]+S.balls[1]+S.balls[2]<5){S.balls[0]++;hud()}},45000)}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(ok)$('#goxr').hidden=false}).catch(()=>{});
-$('#goxr').onclick=async()=>{if(!GL[M]){toast('Модели ещё грузятся');return}
- try{const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local-floor'],optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}});
+$('#goxr').onclick=async()=>{ try{const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local-floor'],optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}});
   await rd.xr.setSession(s);$('#cam').style.display='none';s.addEventListener('end',()=>location.reload());begin()}
  catch(e){console.error(e);toast('AR-режим недоступен на этом устройстве')}};
