@@ -20,44 +20,12 @@ const loader=new THREE.GLTFLoader(),GL={},clock=new THREE.Clock();
 const loadAll=()=>Promise.all([...new Set(ALTS.map(a=>a.model))].map(u=>new Promise((ok,no)=>loader.load(u,g=>{GL[u]=g;ok()},undefined,no))));
 function makeAlt(t){const a=ALTS[t],g=GL[a.model],G=new THREE.Group(),m=THREE.SkeletonUtils.clone(g.scene);
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.color.set(a.tint);o.material.emissive=new THREE.Color(a.em)}});
-<<<<<<< HEAD
-
-  // размер и позиция считаются по костям скелета
-  m.updateMatrixWorld(true);
-  let lo = 1e9, hi = -1e9, hx = 0, hz = 0, hips = null;
-
-  m.traverse(o => {
-    if (o.isBone) {
-      o.getWorldPosition(_w);
-      lo = Math.min(lo, _w.y);
-      hi = Math.max(hi, _w.y);
-      if (!hips && /hips/i.test(o.name)) hips = _w.clone();
-    }
-  });
-
-  if (!(hi > lo)) {
-    const bb = new THREE.Box3().setFromObject(m);
-    lo = bb.min.y;
-    hi = bb.max.y;
-    hips = bb.getCenter(new THREE.Vector3());
-  }
-
-  const k = CFG.altH / ((hi - lo) * 1.03);
-  m.scale.multiplyScalar(k);
-  m.position.set(-hips.x * k, -lo * k, -hips.z * k);
-  G.add(m);
-
-  const mx = new THREE.AnimationMixer(m);
-  const cl0 = THREE.AnimationClip.findByName(
-    g.animations, a.anim || 'SambaDance'
-  ) || g.animations[0];
-
-  const cl = cl0 && new THREE.AnimationClip(
-    cl0.name,
-    cl0.duration,
-    cl0.tracks.filter(t => !t.name.endsWith('.position'))
-  );
->>>>>>> e7fb8b2e589ceb6bf29b8cd54ee1818650223b79
+ // размер и позиция считаются по костям скелета (рамка по геометрии у скинированных моделей Mixamo ошибается в десятки раз)
+ m.updateMatrixWorld(true);let lo=1e9,hi=-1e9,hx=0,hz=0,hips=null;
+ m.traverse(o=>{if(o.isBone){o.getWorldPosition(_w);lo=Math.min(lo,_w.y);hi=Math.max(hi,_w.y);if(!hips&&/hips/i.test(o.name))hips=_w.clone()}});
+ if(!(hi>lo)){const bb=new THREE.Box3().setFromObject(m);lo=bb.min.y;hi=bb.max.y;hips=bb.getCenter(new THREE.Vector3())}
+ const k=CFG.altH/((hi-lo)*1.03);m.scale.multiplyScalar(k);m.position.set(-hips.x*k,-lo*k,-hips.z*k);G.add(m);
+ const mx=new THREE.AnimationMixer(m),cl0=THREE.AnimationClip.findByName(g.animations,a.anim||'SambaDance')||g.animations[0],cl=cl0&&new THREE.AnimationClip(cl0.name,cl0.duration,cl0.tracks.filter(t=>!t.name.endsWith('.position')));
  if(cl){const ac=mx.clipAction(cl);ac.play();mx.timeScale=CFG.animSpeed*(.8+Math.random()*.4);G.userData.mx=mx}
  const gl=new THREE.Mesh(new THREE.RingGeometry(.35,.43,32),new THREE.MeshBasicMaterial({color:a.g,transparent:true,opacity:.8,side:2}));gl.rotation.x=-Math.PI/2;gl.position.y=.02;G.add(gl);
  return G}
@@ -172,21 +140,22 @@ function drawMap(hd){const c=$('#map'),g=c.getContext('2d'),R=CFG.maxDist+2,k=17
 
 // ---------- start ----------
 function orient(e){if(e.alpha==null)return;dev={a:e.alpha,b:e.beta,g:e.gamma};hasSensor=true}
-$('#go').onclick=async()=>{
- try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+const readyP=loadAll().then(()=>{altImg=[0,1,2].map(i=>snap(makeAlt(i),3.1,160,250,.85))});
+readyP.catch(e=>showErr('Не загрузились 3D-модели: '+(e&&e.message||e)+'\nПроверь, что папки assets/ и libs/ загружены в репозиторий, и обнови страницу (Ctrl+F5).'));
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  addEventListener('deviceorientation',orient,true);
- try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('#cam').srcObject=s}catch(e){setTimeout(()=>toast('Камера недоступна — игра без видео'),300)}
- try{navigator.geolocation.watchPosition(p=>{geo=true;if(lat0==null){lat0=p.coords.latitude;lon0=p.coords.longitude}
-  },()=>{},{enableHighAccuracy:true})}catch(e){}
- begin();
- 
- };
+ const noCam=()=>setTimeout(()=>toast('Камера недоступна — игра без видео'),300);
+ try{navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(s=>{const v=$('#cam');v.srcObject=s;v.play().catch(()=>{})}).catch(noCam)}catch(e){noCam()}
+ try{navigator.geolocation.watchPosition(p=>{geo=true},()=>{},{enableHighAccuracy:true})}catch(e){}
+ b.textContent='⏳ Загрузка моделей…';
+ try{await readyP}catch(e){b.disabled=false;b.textContent='▶ Начать';return}
+ begin()};
 hud();
 
-$('#go').disabled=true;$('#go').textContent='⏳ Загрузка моделей…';
-loadAll().then(()=>{altImg=[0,1,2].map(i=>snap(makeAlt(i),3.1,160,250,.85));$('#go').disabled=false;$('#go').textContent='▶ Начать'})
- .catch(e=>{$('#go').textContent='Ошибка загрузки (нужен веб-сервер)';console.error(e)});
-
+function showErr(m){let d=$('#err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#900d;color:#fff;font:12px system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word';document.body.appendChild(d)}d.textContent=m}
+addEventListener('error',e=>showErr('Ошибка: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'')));
+addEventListener('unhandledrejection',e=>showErr('Ошибка: '+(e.reason&&e.reason.message||e.reason)));
 function begin(){$('#start').remove();hud();restBall();addEventListener('resize',restBall);
  for(let i=0;i<CFG.firstSpawn;i++)spawn();lastSpawn=performance.now();rd.setAnimationLoop(frame);
  setInterval(()=>{if(S.balls[0]+S.balls[1]+S.balls[2]<5){S.balls[0]++;hud()}},45000)}
