@@ -17,7 +17,7 @@ const mt=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:
 const mk=(g,c,x,y,z,o)=>{const m=new THREE.Mesh(g,mt(c,o));m.position.set(x,y,z);return m};
 const SK='#ffe0cf',SP=THREE.SphereGeometry,CY=THREE.CylinderGeometry,BX=THREE.BoxGeometry,TR=THREE.TorusGeometry;
 const loader=new THREE.GLTFLoader(),GL={},clock=new THREE.Clock();
-const loadAll=()=>Promise.all([...new Set(ALTS.map(a=>a.model))].map(u=>new Promise((ok,no)=>loader.load(u,g=>{GL[u]=g;ok()},undefined,no))));
+const loadAll=()=>Promise.all([...new Set(ALTS.map(a=>a.model))].map(u=>new Promise((ok,no)=>loader.load(u,g=>{GL[u]=g;lg('модель загружена');ok()},x=>{const b=$('#go');if(b.disabled&&x.total)b.textContent='⏳ Загрузка '+Math.round(x.loaded/x.total*100)+'%'},no))));
 function makeAlt(t){const a=ALTS[t],g=GL[a.model],G=new THREE.Group(),m=THREE.SkeletonUtils.clone(g.scene);
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.color.set(a.tint);o.material.emissive=new THREE.Color(a.em)}});
  // размер и позиция считаются по костям скелета (рамка по геометрии у скинированных моделей Mixamo ошибается в десятки раз)
@@ -140,22 +140,22 @@ function drawMap(hd){const c=$('#map'),g=c.getContext('2d'),R=CFG.maxDist+2,k=17
 
 // ---------- start ----------
 function orient(e){if(e.alpha==null)return;dev={a:e.alpha,b:e.beta,g:e.gamma};hasSensor=true}
-const readyP=loadAll().then(()=>{altImg=[0,1,2].map(i=>snap(makeAlt(i),3.1,160,250,.85))});
+lg('game.js выполняется, грузим модель…');
+const readyP=loadAll().then(()=>{altImg=[0,1,2].map(i=>snap(makeAlt(i),3.1,160,250,.85));lg('превью готовы')});
+setTimeout(()=>{if(!GL[M])showErr('Модель грузится слишком долго. Проверь интернет и что файл assets/models/michelle.glb есть в репозитории.')},30000);
 readyP.catch(e=>showErr('Не загрузились 3D-модели: '+(e&&e.message||e)+'\nПроверь, что папки assets/ и libs/ загружены в репозиторий, и обнови страницу (Ctrl+F5).'));
-$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;lg('кнопка нажата');
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  addEventListener('deviceorientation',orient,true);
- const noCam=()=>setTimeout(()=>toast('Камера недоступна — игра без видео'),300);
- try{navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(s=>{const v=$('#cam');v.srcObject=s;v.play().catch(()=>{})}).catch(noCam)}catch(e){noCam()}
+ const noCam=()=>lg('камера недоступна')||setTimeout(()=>toast('Камера недоступна — игра без видео'),300);
+ try{navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(s=>{lg('камера ок');const v=$('#cam');v.srcObject=s;v.play().catch(()=>{})}).catch(noCam)}catch(e){noCam()}
  try{navigator.geolocation.watchPosition(p=>{geo=true},()=>{},{enableHighAccuracy:true})}catch(e){}
  b.textContent='⏳ Загрузка моделей…';
  try{await readyP}catch(e){b.disabled=false;b.textContent='▶ Начать';return}
- begin()};
+ lg('старт игры');try{begin()}catch(e){showErr('Ошибка старта: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n'));b.disabled=false;b.textContent='▶ Начать'}};
+lg('кнопка готова');
 hud();
 
-function showErr(m){let d=$('#err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#900d;color:#fff;font:12px system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word';document.body.appendChild(d)}d.textContent=m}
-addEventListener('error',e=>showErr('Ошибка: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'')));
-addEventListener('unhandledrejection',e=>showErr('Ошибка: '+(e.reason&&e.reason.message||e.reason)));
 function begin(){$('#start').remove();hud();restBall();addEventListener('resize',restBall);
  for(let i=0;i<CFG.firstSpawn;i++)spawn();lastSpawn=performance.now();rd.setAnimationLoop(frame);
  setInterval(()=>{if(S.balls[0]+S.balls[1]+S.balls[2]<5){S.balls[0]++;hud()}},45000)}

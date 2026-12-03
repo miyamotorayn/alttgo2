@@ -1,6 +1,12 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1a0b2e"><title>AltGO — лови альтушек</title>
+<script>
+function showErr(m){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#900d;color:#fff;font:12px system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word';document.body.appendChild(d)}d.textContent=m}
+function lg(m){var d=document.getElementById('log');if(d)d.textContent+=m+'\n'}
+addEventListener('error',function(e){showErr('Ошибка: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))},true);
+addEventListener('unhandledrejection',function(e){showErr('Ошибка: '+(e.reason&&e.reason.message||e.reason))});
+</script>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css">
 <script src="libs/three.min.js"></script><script src="libs/GLTFLoader.js"></script><script src="libs/SkeletonUtils.js"></script>
 </head><body>
@@ -14,5 +20,5 @@
 <div class="sel" id="sel"></div>
 <div class="modal" id="mInv"><button class="x" data-x>✕</button><h2>🎒 Инвентарь</h2><div id="invB"></div><h2 style="margin-top:16px">Пойманные альтушки</h2><div class="grid" id="invA"></div></div>
 <div class="modal" id="mMap"><button class="x" data-x>✕</button><h2>🗺️ Карта</h2><canvas id="map" width="340" height="340"></canvas><div class="row" id="mapInfo"></div></div>
-<div id="start"><h1>AltGO</h1><p>Лови грязнулек-альтушек в дополненной реальности! Разреши доступ к камере, геолокации и датчикам движения. Ищи их вокруг — поворачивайся и бросай покеболлы свайпом вверх.</p><button id="go">▶ Начать</button><button id="goxr" hidden>📡 AR-режим (точное слежение, Android)</button></div>
-<script src="js/game.js"></script></body></html>
+<div id="start"><h1>AltGO</h1><p>Лови грязнулек-альтушек в дополненной реальности! Разреши доступ к камере, геолокации и датчикам движения. Ищи их вокруг — поворачивайся и бросай покеболлы свайпом вверх.</p><button id="go">▶ Начать</button><button id="goxr" hidden>📡 AR-режим (точное слежение, Android)</button><pre id="log" style="margin:14px 0 0;font:11px/1.4 ui-monospace,monospace;opacity:.55;text-align:left;max-width:300px;white-space:pre-wrap"></pre></div>
+<script src="js/game.js"></script><script>if(!window.THREE)showErr("Не загрузилась библиотека three.js — проверь, что папка libs/ есть в репозитории.");else if(!THREE.GLTFLoader||!THREE.SkeletonUtils)showErr("Не загрузились libs/GLTFLoader.js или libs/SkeletonUtils.js.")</script></body></html>
